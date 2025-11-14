@@ -3,6 +3,7 @@ import 'package:eggguardian_finalv/main.dart';
 import 'package:eggguardian_finalv/screens/admin_page.dart';
 import 'package:flutter/material.dart';
 import 'create_account_page.dart';
+import 'forgot_password.dart'; // Import your forgot password page
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -31,11 +32,11 @@ class _LoginPageState extends State<LoginPage> {
       final user = userCredential.user;
 
       if (user != null) {
-        // You can store role info in Firestore or Firebase custom claims
-        // For now, assume role 'admin' if email is admin@gmail.com
+        // Determine role
         String role = user.email == 'admin@gmail.com' ? 'admin' : 'user';
 
         if (!mounted) return;
+
         if (role == 'admin') {
           Navigator.pushReplacement(
             context,
@@ -44,26 +45,36 @@ class _LoginPageState extends State<LoginPage> {
         } else {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (_) => MainPage(userId: (user.uid))),
+            MaterialPageRoute(builder: (_) => MainPage(userId: user.uid)),
           );
         }
       }
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
+
       String message = 'Login failed';
       if (e.code == 'user-not-found') message = 'No user found for that email.';
       if (e.code == 'wrong-password') message = 'Wrong password provided.';
+
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
     } catch (e) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
 
     setState(() => isLoading = false);
+  }
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
   }
 
   @override
@@ -97,10 +108,7 @@ class _LoginPageState extends State<LoginPage> {
               SizedBox(
                 height: 300,
                 width: 300,
-                child: Image.asset(
-                  'assets/EG.png',
-                  fit: BoxFit.contain, // or BoxFit.fill if you want stretching
-                ),
+                child: Image.asset('assets/EG.png', fit: BoxFit.contain),
               ),
               const SizedBox(height: 30),
               Padding(
@@ -135,7 +143,25 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ForgotPasswordPage(),
+                            ),
+                          );
+                        },
+                        child: const Text(
+                          'Forgot Password?',
+                          style: TextStyle(color: Colors.black),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                     isLoading
                         ? const CircularProgressIndicator()
                         : ElevatedButton(
